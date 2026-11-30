@@ -1,0 +1,9 @@
+[component]
+name = "cgroup-manager"
+description = "cgroup v2 resource control management"
+version = "0.1.0"
+license = "GPL-3.0-or-later"
+category = "system"
+provides = ["cgroups", "resource-limits"]
+depends = []
+entrypoint = "sigmaos-cgroup-manager"
