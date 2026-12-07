@@ -1,3 +1,4 @@
+use sigmaos_cgroup_manager::cgroupfs;
 use sigmaos_cgroup_manager::{CgroupManager, Controller, ResourceLimits};
 use std::path::PathBuf;
 use std::process;
@@ -24,6 +25,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("  enable-controller <path> <controller>");
         eprintln!("  effective <path>        Show effective limits");
         eprintln!("  path                    Show state path");
+        eprintln!("  fs-controllers          List available cgroup v2 controllers");
+        eprintln!("  fs-children <path>      List sub-cgroups in cgroupfs");
+        eprintln!("  fs-mkdir <path>         Create real cgroup directory");
+        eprintln!("  fs-rmdir <path>         Remove empty real cgroup");
+        eprintln!("  fs-procs <path>         List PIDs in real cgroup");
+        eprintln!("  fs-addpid <path> <pid>  Move PID into real cgroup");
+        eprintln!("  fs-get <path> <file>    Read interface file (cpu.max, memory.max...)");
+        eprintln!("  fs-set <path> <file> <value>  Write interface file");
+        eprintln!("  fs-enable <path> <ctrl> Enable controller for children (repeatable via +)");
         process::exit(1);
     }
 
@@ -32,8 +42,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     match args[1].as_str() {
         "list" => {
             for cg in mgr.list() {
-                println!("{} parent={} pids={} limits_set={}",
-                    cg.path, cg.parent, cg.pids.len(), !cg.limits.is_empty());
+                println!(
+                    "{} parent={} pids={} limits_set={}",
+                    cg.path,
+                    cg.parent,
+                    cg.pids.len(),
+                    !cg.limits.is_empty()
+                );
             }
         }
         "create" => {
@@ -74,14 +89,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             let val: u64 = args[4].parse()?;
             let limits = match args[3].as_str() {
-                "cpu-max" => ResourceLimits { cpu_max: Some(val), ..Default::default() },
-                "mem-max" => ResourceLimits { memory_max: Some(val), ..Default::default() },
-                "mem-high" => ResourceLimits { memory_high: Some(val), ..Default::default() },
-                "pids-max" => ResourceLimits { pids_max: Some(val), ..Default::default() },
-                "cpu-weight" => ResourceLimits { cpu_weight: Some(val as u32), ..Default::default() },
-                "io-weight" => ResourceLimits { io_weight: Some(val as u32), ..Default::default() },
-                "io-read-bps" => ResourceLimits { io_read_bps_max: Some(val), ..Default::default() },
-                "io-write-bps" => ResourceLimits { io_write_bps_max: Some(val), ..Default::default() },
+                "cpu-max" => ResourceLimits {
+                    cpu_max: Some(val),
+                    ..Default::default()
+                },
+                "mem-max" => ResourceLimits {
+                    memory_max: Some(val),
+                    ..Default::default()
+                },
+                "mem-high" => ResourceLimits {
+                    memory_high: Some(val),
+                    ..Default::default()
+                },
+                "pids-max" => ResourceLimits {
+                    pids_max: Some(val),
+                    ..Default::default()
+                },
+                "cpu-weight" => ResourceLimits {
+                    cpu_weight: Some(val as u32),
+                    ..Default::default()
+                },
+                "io-weight" => ResourceLimits {
+                    io_weight: Some(val as u32),
+                    ..Default::default()
+                },
+                "io-read-bps" => ResourceLimits {
+                    io_read_bps_max: Some(val),
+                    ..Default::default()
+                },
+                "io-write-bps" => ResourceLimits {
+                    io_write_bps_max: Some(val),
+                    ..Default::default()
+                },
                 _ => {
                     eprintln!("Unknown limit key");
                     process::exit(1);
@@ -152,6 +191,89 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("{}", serde_json::to_string_pretty(&lim)?);
         }
         "path" => println!("{}", state_path().display()),
+        "fs-controllers" => {
+            for c in cgroupfs::controllers(std::path::Path::new("/sys/fs/cgroup"))? {
+                println!("{c}");
+            }
+        }
+        "fs-children" => {
+            let path = args.get(2).map(String::as_str).unwrap_or("/");
+            for c in cgroupfs::children(std::path::Path::new("/sys/fs/cgroup"), path)
+                .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?
+            {
+                println!("{c}");
+            }
+        }
+        "fs-mkdir" => {
+            let path = args.get(2).map(String::as_str).unwrap_or("");
+            let dir = cgroupfs::mkdir(std::path::Path::new("/sys/fs/cgroup"), path)
+                .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?;
+            println!("created {}", dir.display());
+        }
+        "fs-rmdir" => {
+            let path = args.get(2).map(String::as_str).unwrap_or("");
+            cgroupfs::rmdir(std::path::Path::new("/sys/fs/cgroup"), path)
+                .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?;
+            println!("removed {path}");
+        }
+        "fs-procs" => {
+            let path = args.get(2).map(String::as_str).unwrap_or("/");
+            for pid in cgroupfs::procs(std::path::Path::new("/sys/fs/cgroup"), path)
+                .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?
+            {
+                println!("{pid}");
+            }
+        }
+        "fs-addpid" => {
+            let (path, pid) = match (args.get(2), args.get(3)) {
+                (Some(p), Some(pid)) => (p.as_str(), pid.parse::<u32>()?),
+                _ => {
+                    eprintln!("Usage: {} fs-addpid <path> <pid>", args[0]);
+                    process::exit(1);
+                }
+            };
+            cgroupfs::add_pid(std::path::Path::new("/sys/fs/cgroup"), path, pid)
+                .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?;
+            println!("moved {pid} -> {path}");
+        }
+        "fs-get" => {
+            let (path, file) = match (args.get(2), args.get(3)) {
+                (Some(p), Some(f)) => (p.as_str(), f.as_str()),
+                _ => {
+                    eprintln!("Usage: {} fs-get <path> <file>", args[0]);
+                    process::exit(1);
+                }
+            };
+            let v = cgroupfs::get_file(std::path::Path::new("/sys/fs/cgroup"), path, file)
+                .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?;
+            println!("{v}");
+        }
+        "fs-set" => {
+            let (path, file, value) = match (args.get(2), args.get(3), args.get(4)) {
+                (Some(p), Some(f), Some(v)) => (p.as_str(), f.as_str(), v.as_str()),
+                _ => {
+                    eprintln!("Usage: {} fs-set <path> <file> <value>", args[0]);
+                    process::exit(1);
+                }
+            };
+            cgroupfs::set_file(std::path::Path::new("/sys/fs/cgroup"), path, file, value)
+                .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?;
+            println!("{path}/{file} = {value}");
+        }
+        "fs-enable" => {
+            let (path, ctrl) = match (args.get(2), args.get(3)) {
+                (Some(p), Some(c)) => (p.as_str(), c.as_str()),
+                _ => {
+                    eprintln!("Usage: {} fs-enable <path> <controller>", args[0]);
+                    process::exit(1);
+                }
+            };
+            let dir = cgroupfs::resolve(std::path::Path::new("/sys/fs/cgroup"), path)
+                .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?;
+            cgroupfs::set_subtree_control(&dir, &[ctrl], &[])
+                .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?;
+            println!("enabled {ctrl} under {path}");
+        }
         _ => {
             eprintln!("Unknown command: {}", args[1]);
             process::exit(1);

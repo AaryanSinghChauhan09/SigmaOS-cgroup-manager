@@ -2,6 +2,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod cgroupfs;
+
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -99,14 +101,30 @@ impl ResourceLimits {
 
     /// Merges another limit set, preferring the other's Some values.
     pub fn merge(&mut self, other: &ResourceLimits) {
-        if other.cpu_max.is_some() { self.cpu_max = other.cpu_max; }
-        if other.cpu_weight.is_some() { self.cpu_weight = other.cpu_weight; }
-        if other.memory_max.is_some() { self.memory_max = other.memory_max; }
-        if other.memory_high.is_some() { self.memory_high = other.memory_high; }
-        if other.pids_max.is_some() { self.pids_max = other.pids_max; }
-        if other.io_weight.is_some() { self.io_weight = other.io_weight; }
-        if other.io_read_bps_max.is_some() { self.io_read_bps_max = other.io_read_bps_max; }
-        if other.io_write_bps_max.is_some() { self.io_write_bps_max = other.io_write_bps_max; }
+        if other.cpu_max.is_some() {
+            self.cpu_max = other.cpu_max;
+        }
+        if other.cpu_weight.is_some() {
+            self.cpu_weight = other.cpu_weight;
+        }
+        if other.memory_max.is_some() {
+            self.memory_max = other.memory_max;
+        }
+        if other.memory_high.is_some() {
+            self.memory_high = other.memory_high;
+        }
+        if other.pids_max.is_some() {
+            self.pids_max = other.pids_max;
+        }
+        if other.io_weight.is_some() {
+            self.io_weight = other.io_weight;
+        }
+        if other.io_read_bps_max.is_some() {
+            self.io_read_bps_max = other.io_read_bps_max;
+        }
+        if other.io_write_bps_max.is_some() {
+            self.io_write_bps_max = other.io_write_bps_max;
+        }
     }
 }
 
@@ -174,7 +192,12 @@ impl CgroupManager {
             created_at: chrono::Utc::now().to_rfc3339(),
         });
 
-        Ok(Self { root, cgroups, available_controllers, state_path })
+        Ok(Self {
+            root,
+            cgroups,
+            available_controllers,
+            state_path,
+        })
     }
 
     /// Persists state to disk.
@@ -205,7 +228,10 @@ impl CgroupManager {
         if self.cgroups.contains_key(path) {
             return Ok(());
         }
-        let parent = path.rsplit_once('/').map(|(p, _)| p.to_string()).unwrap_or_default();
+        let parent = path
+            .rsplit_once('/')
+            .map(|(p, _)| p.to_string())
+            .unwrap_or_default();
         // Ensure parent exists (create recursively)
         if !parent.is_empty() && !self.cgroups.contains_key(&parent) {
             self.create(&parent)?;
@@ -231,12 +257,18 @@ impl CgroupManager {
             .get(path)
             .ok_or_else(|| CgroupError::CgroupNotFound(path.to_string()))?;
         if !cg.pids.is_empty() {
-            return Err(CgroupError::InvalidPath(format!("cgroup {} has processes", path)));
+            return Err(CgroupError::InvalidPath(format!(
+                "cgroup {} has processes",
+                path
+            )));
         }
         // Ensure no children
         let has_children = self.cgroups.values().any(|c| c.parent == path);
         if has_children {
-            return Err(CgroupError::InvalidPath(format!("cgroup {} has children", path)));
+            return Err(CgroupError::InvalidPath(format!(
+                "cgroup {} has children",
+                path
+            )));
         }
         self.cgroups.remove(path);
         Ok(())
@@ -298,7 +330,11 @@ impl CgroupManager {
     }
 
     /// Enables a controller for a cgroup.
-    pub fn enable_controller(&mut self, path: &str, controller: Controller) -> Result<(), CgroupError> {
+    pub fn enable_controller(
+        &mut self,
+        path: &str,
+        controller: Controller,
+    ) -> Result<(), CgroupError> {
         let cg = self
             .cgroups
             .get_mut(path)
@@ -318,7 +354,11 @@ impl CgroupManager {
         while let Some(p) = current {
             if let Some(cg) = self.cgroups.get(&p) {
                 chain.push(cg.clone());
-                current = if cg.parent.is_empty() { None } else { Some(cg.parent.clone()) };
+                current = if cg.parent.is_empty() {
+                    None
+                } else {
+                    Some(cg.parent.clone())
+                };
             } else {
                 break;
             }
@@ -421,12 +461,16 @@ mod tests {
     fn test_set_limits() {
         let (_d, mut m) = mgr();
         m.create("/limited").unwrap();
-        m.set_limits("/limited", ResourceLimits {
-            cpu_max: Some(100000),
-            memory_max: Some(1_000_000_000),
-            pids_max: Some(100),
-            ..Default::default()
-        }).unwrap();
+        m.set_limits(
+            "/limited",
+            ResourceLimits {
+                cpu_max: Some(100000),
+                memory_max: Some(1_000_000_000),
+                pids_max: Some(100),
+                ..Default::default()
+            },
+        )
+        .unwrap();
         let cg = m.get("/limited").unwrap();
         assert_eq!(cg.limits.cpu_max, Some(100000));
         assert_eq!(cg.limits.memory_max, Some(1_000_000_000));
@@ -448,12 +492,26 @@ mod tests {
         let (_d, mut m) = mgr();
         m.create("/parent").unwrap();
         m.create("/parent/child").unwrap();
-        m.set_limits("/parent", ResourceLimits { memory_max: Some(500), ..Default::default() }).unwrap();
-        m.set_limits("/parent/child", ResourceLimits { pids_max: Some(50), ..Default::default() }).unwrap();
+        m.set_limits(
+            "/parent",
+            ResourceLimits {
+                memory_max: Some(500),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        m.set_limits(
+            "/parent/child",
+            ResourceLimits {
+                pids_max: Some(50),
+                ..Default::default()
+            },
+        )
+        .unwrap();
 
         let eff = m.effective_limits("/parent/child");
         assert_eq!(eff.memory_max, Some(500)); // inherited
-        assert_eq!(eff.pids_max, Some(50));   // own
+        assert_eq!(eff.pids_max, Some(50)); // own
     }
 
     #[test]
@@ -474,7 +532,11 @@ mod tests {
         let (_d, mut m) = mgr();
         m.create("/ctrl").unwrap();
         m.enable_controller("/ctrl", Controller::Memory).unwrap();
-        assert!(m.get("/ctrl").unwrap().controllers.contains(&Controller::Memory));
+        assert!(m
+            .get("/ctrl")
+            .unwrap()
+            .controllers
+            .contains(&Controller::Memory));
     }
 
     #[test]
