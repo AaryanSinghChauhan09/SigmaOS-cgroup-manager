@@ -1,6 +1,6 @@
 ---
 name: sigmaos-cgroup-manager-maintenance
-description: Maintain SigmaOS-cgroup-manager (system): cgroup v2 resource control management
+description: "Maintain SigmaOS-cgroup-manager (system): cgroup v2 resource control management"
 ---
 
 # SigmaOS-cgroup-manager Maintenance & Parity Skill
