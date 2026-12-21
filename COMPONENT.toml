@@ -7,3 +7,6 @@ category = "system"
 provides = ["cgroups", "resource-limits"]
 depends = []
 entrypoint = "sigmaos-cgroup-manager"
+
+[maturity]
+status = "implemented"
