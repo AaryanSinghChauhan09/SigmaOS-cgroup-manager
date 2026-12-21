@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-cgroup-manager
 - **Description:** cgroup v2 resource control management
-- **Implementation:** Rust crate — 3 source file(s), ~1016 LOC
+- **Implementation:** Rust — 3 source file(s), ~1016 LOC + 1 shell script(s), ~77 LOC
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** no `tests/` dir · **CI workflows:** 2
-- **Last commit:** docs: fix broken See-Also links to nonexistent repos (2026-12-21)
+- **Last commit:** docs(skill): fill maintenance status fields from STATUS.md (2026-12-21)
 - **Working tree:** clean
 
 ## Connection status
