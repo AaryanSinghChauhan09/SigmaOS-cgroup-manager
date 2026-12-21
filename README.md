@@ -31,5 +31,5 @@ sigmaos-cgroup-manager path
 ## See Also
 
 - [SigmaOS-process-manager](https://github.com/AaryanSinghChauhan09/SigmaOS-process-manager)
-- [SigmaOS-oom-guardian](https://github.com/AaryanSinghChauhan09/SigmaOS-oom-guardian)
+- [SigmaOS-oom-guardian](https://github.com/AaryanSinghChauhan09/SigmaOS-earlyoom)
 - [SigmaOS-systemd](https://github.com/AaryanSinghChauhan09/SigmaOS-init-systemd)
