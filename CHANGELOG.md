@@ -1,12 +1,13 @@
 # Changelog
 
-All notable changes to `SigmaOS-cgroup-manager` are documented in this file.
-
-The format is based on Keep a Changelog, and this project adheres to
-Semantic Versioning for its component contract.
-
-## [Unreleased]
+## Unreleased
 
 ### Added
 
-- Initial SigmaOS component implementation: cgroup v2 resource control management
+- Add real cgroup v2 filesystem operations (2026-12-07, `b9729b8`)
+- Add CONTRIBUTING.md (2026-12-02, `c7ddff9`)
+- initial cgroup-manager implementation (2026-11-30, `60e42b8`)
+
+### Changed
+
+- tools-sigmaos.sh: replace stub with working interconnect tool (2026-12-08, `f691714`)
