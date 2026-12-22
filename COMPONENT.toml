@@ -8,5 +8,9 @@ provides = ["cgroups", "resource-limits"]
 depends = []
 entrypoint = "sigmaos-cgroup-manager"
 
+[contract]
+provides = ["sigmaos-cgroup-manager"]
+depends_on = []
+
 [maturity]
 status = "implemented"

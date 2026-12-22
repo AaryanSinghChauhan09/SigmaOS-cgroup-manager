@@ -6,7 +6,7 @@ cgroup v2 resource control management
 
 SigmaOS-cgroup-manager is a SigmaOS component. **Category:** system
 
-**Provides:** (none declared)
+**Provides:** `sigmaos-cgroup-manager`
 
 **Depends on:** (none)
 
