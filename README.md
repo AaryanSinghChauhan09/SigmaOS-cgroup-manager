@@ -30,6 +30,6 @@ sigmaos-cgroup-manager path
 
 ## See Also
 
-- [SigmaOS-process-manager](https://github.com/AaryanSinghChauhan09/SigmaOS-process-manager)
-- [SigmaOS-oom-guardian](https://github.com/AaryanSinghChauhan09/SigmaOS-earlyoom)
-- [SigmaOS-systemd](https://github.com/AaryanSinghChauhan09/SigmaOS-init-systemd)
+- [SigmaOS-process-manager](https://github.com/AaryanSinghChauhan09/SigmaOS-process-manager) — Process lifecycle supervision with restart policies
+- [SigmaOS-earlyoom](https://github.com/AaryanSinghChauhan09/SigmaOS-earlyoom) — earlyoom OOM-daemon wrapper — status/logs/config/service control.
+- [SigmaOS-init-systemd](https://github.com/AaryanSinghChauhan09/SigmaOS-init-systemd) — Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI.
