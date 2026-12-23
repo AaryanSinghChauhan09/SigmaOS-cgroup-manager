@@ -13,4 +13,4 @@ provides = ["sigmaos-cgroup-manager"]
 depends_on = []
 
 [maturity]
-status = "implemented"
+status = "Implemented"
