@@ -4,7 +4,7 @@ description = "cgroup v2 resource control management"
 version = "0.1.0"
 language = "rust"
 license = "GPL-3.0-or-later"
-category = "system"
+category = "User Management"
 entrypoint = "sigmaos-cgroup-manager"
 
 [contract]
