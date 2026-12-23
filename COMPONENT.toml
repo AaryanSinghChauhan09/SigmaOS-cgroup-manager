@@ -2,15 +2,15 @@
 name = "SigmaOS-cgroup-manager"
 description = "cgroup v2 resource control management"
 version = "0.1.0"
+language = "rust"
 license = "GPL-3.0-or-later"
 category = "system"
-provides = ["cgroups", "resource-limits"]
-depends = []
 entrypoint = "sigmaos-cgroup-manager"
 
 [contract]
-provides = ["sigmaos-cgroup-manager"]
+provides = ["sigmaos-cgroup-manager", "cgroups", "resource-limits"]
 depends_on = []
 
 [maturity]
 status = "Implemented"
+test_evidence = "component-ci workflow runs fmt/clippy/build/test"
